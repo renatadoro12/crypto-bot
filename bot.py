@@ -1,5 +1,6 @@
+
 """
-Bot de Sinais de Trade - Perpétuos Binance
+Bot de Sinais de Trade - Perpétuos Bybit
 Envia sinais de Long/Short no Telegram com entrada, TP e SL
 Indicadores: RSI, MACD, EMA, Volume | Timeframe: 15m
 """
@@ -23,7 +24,7 @@ SYMBOLS = [
     "BNBUSDT", "XRPUSDT", "DOGEUSDT"
 ]
 
-TIMEFRAME = "15m"
+TIMEFRAME = "15"
 INTERVAL_SECONDS = 60 * 15
 
 RSI_PERIOD = 14
@@ -48,18 +49,17 @@ logging.basicConfig(
 log = logging.getLogger(__name__)
 
 
-def get_klines(symbol: str, interval: str = "15m", limit: int = 100) -> pd.DataFrame | None:
-    url = "https://fapi.binance.com/fapi/v1/klines"
-    params = {"symbol": symbol, "interval": interval, "limit": limit}
+def get_klines(symbol: str, interval: str = "15", limit: int = 100) -> pd.DataFrame | None:
+    url = "https://api.bybit.com/v5/market/kline"
+    params = {"symbol": symbol, "interval": interval, "limit": limit, "category": "linear"}
     try:
         r = requests.get(url, params=params, timeout=10)
         r.raise_for_status()
-        data = r.json()
+        data = r.json()["result"]["list"]
         df = pd.DataFrame(data, columns=[
-            "open_time", "open", "high", "low", "close", "volume",
-            "close_time", "quote_volume", "trades",
-            "taker_buy_base", "taker_buy_quote", "ignore"
+            "open_time", "open", "high", "low", "close", "volume", "quote_volume"
         ])
+        df = df.iloc[::-1].reset_index(drop=True)  # Bybit retorna ordem inversa
         for col in ["open", "high", "low", "close", "volume"]:
             df[col] = df[col].astype(float)
         return df
@@ -190,7 +190,7 @@ def run():
     log.info("🤖 Bot de sinais iniciado!")
     send_telegram(
         "🤖 <b>Bot de Sinais Ativo!</b>\n"
-        "Monitorando perpétuos na Binance (15m)...\n"
+        "Monitorando perpétuos na Bybit (15m)...\n"
         "Relatórios a cada 15 minutos, 24h por dia.\n\n"
         "Pares: " + ", ".join(SYMBOLS)
     )
